@@ -4,6 +4,8 @@ A standalone copy of the Peak Circuit Breakers website (FTC Team #32174). It inc
 
 The public website can be hosted free on GitHub Pages. Team HQ needs the included Node server (see [Host on GitHub Pages](#host-on-github-pages-free)).
 
+**Live site:** <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is already enabled for this repository. To update the live site, push changes to `main`.
+
 ## What is included
 
 **Public pages**
@@ -83,6 +85,8 @@ To back up, copy the volume data or `data/db.json` and `data/uploads`.
 If `server/seed.private.json` is in your project folder, the Docker build copies it into the image and the first start uses the full HQ data. Keep that image private and do not push it to a public registry. For a public-only image, add `server/seed.private.json` to `.dockerignore` before you build.
 
 ## Host on GitHub Pages (free)
+
+**Already set up:** this repository is live at <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is on and uses **Source: GitHub Actions**. To update the live site, edit the project and push to `main`. The workflow deploys the new version. The steps below explain how to set up a fresh copy.
 
 GitHub Pages can host the public website for free. It only serves static files, so it cannot run the included Node server. On a GitHub Pages site:
 
