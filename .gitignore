@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+server/seed.private.json
+data/db.json
+data/uploads
+.reference
+*.log
+.DS_Store

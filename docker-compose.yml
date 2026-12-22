@@ -1,0 +1,16 @@
+services:
+  peak-circuit-breakers:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      PORT: 3000
+      DATA_DIR: /app/data
+    volumes:
+      - peak-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  peak-data:
