@@ -38,9 +38,10 @@ jobs:
         env:
           # Configured Pages base path: "/repo-name" for a project site, "" for a root site or custom domain.
           VITE_BASE: ${{ steps.pages.outputs.base_path }}/
-          # GitHub Pages only serves static files. Leave VITE_API_URL unset for a public-only site.
+          # GitHub Pages only serves static files. The live site uses the hosted Team HQ API.
+          # Set the VITE_API_URL repository variable to point at a different server. Leave both empty for a public-only fork.
           VITE_STATIC_HOST: "true"
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site' }}
           VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: npm run build
 
