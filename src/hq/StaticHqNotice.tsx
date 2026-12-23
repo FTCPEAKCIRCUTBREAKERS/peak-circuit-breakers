@@ -7,8 +7,8 @@ const CODE = "rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foregrou
 
 export function StaticHqNotice() {
   usePageMeta(
-    "Team HQ needs the server · Peak Circuit Breakers",
-    "Team HQ is not available on the static GitHub Pages copy of this site.",
+    "Team HQ needs a hosted server · Peak Circuit Breakers",
+    "Team HQ is not connected on this static copy of the site.",
     true,
   );
 
@@ -20,23 +20,24 @@ export function StaticHqNotice() {
             <Server className="text-primary" size={28} aria-hidden="true" />
           </div>
           <p className="mb-2 font-display text-xs uppercase tracking-[0.2em] text-primary">Team HQ</p>
-          <h1 className="font-display text-3xl font-bold">Team HQ needs the Node server</h1>
+          <h1 className="font-display text-3xl font-bold">Team HQ needs a hosted server</h1>
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
             This site is hosted as static files on GitHub Pages. GitHub Pages cannot run the server that checks your Team Code
-            and saves changes, so sign-in is off here. All public pages still work.
+            and saves changes, so sign-in is off in this build. All public pages still work.
           </p>
           <div className="mx-auto mt-6 max-w-xl rounded-xl border border-border/50 bg-background/60 p-4 text-left text-sm text-muted-foreground">
-            <p className="font-semibold text-foreground">Run Team HQ on your computer</p>
+            <p className="font-semibold text-foreground">Connect the hosted Team HQ API</p>
             <p className="mt-1.5 leading-relaxed">
-              In the project folder, run <code className={CODE}>npm install</code> and then <code className={CODE}>npm start</code>.
-              Open <code className={CODE}>http://localhost:3000/hq</code>.
+              Set the <code className={CODE}>VITE_API_URL</code> repository variable to your hosted Team HQ address and redeploy.
+              To run the included Node server on your computer instead, run <code className={CODE}>npm install</code> and then{" "}
+              <code className={CODE}>npm start</code>, then open <code className={CODE}>http://localhost:3000/hq</code>.
             </p>
           </div>
           {REPO_URL && (
             <p className="mt-4 text-sm text-muted-foreground">
               Want Team HQ online? Read the hosting guide in the{" "}
               <a
-                href={`${REPO_URL}#host-on-github-pages-free`}
+                href={`${REPO_URL}#hosted-team-hq-api`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary underline hover:no-underline"

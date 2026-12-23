@@ -47,6 +47,7 @@ const DEFAULT_CORS_ORIGINS = [
 ];
 
 let schemaPromise = null;
+const REV = Symbol("revision");
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -54,6 +55,8 @@ class HttpError extends Error {
     this.status = status;
   }
 }
+
+class ConflictError extends Error {}
 
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
@@ -70,11 +73,22 @@ async function ensureSchema(env) {
   if (!schemaPromise) {
     schemaPromise = (async () => {
       await env.DB.prepare(
-        "CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL, updated_at TEXT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL, updated_at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0)",
       ).run();
+      const info = await env.DB.prepare("PRAGMA table_info(app_state)").all();
+      const hasVersion = (info.results || []).some((column) => column.name === "version");
+      if (!hasVersion) {
+        try {
+          await env.DB.prepare("ALTER TABLE app_state ADD COLUMN version INTEGER NOT NULL DEFAULT 0").run();
+        } catch (error) {
+          // Another isolate may have added the column at the same time.
+          const again = await env.DB.prepare("PRAGMA table_info(app_state)").all();
+          if (!(again.results || []).some((column) => column.name === "version")) throw error;
+        }
+      }
       const existing = await env.DB.prepare("SELECT data FROM app_state WHERE id = 1").first();
       if (!existing) {
-        await env.DB.prepare("INSERT INTO app_state (id, data, updated_at) VALUES (1, ?, ?)")
+        await env.DB.prepare("INSERT INTO app_state (id, data, updated_at, version) VALUES (1, ?, ?, 0)")
           .bind(JSON.stringify(normalizeDb(seedPublic)), now())
           .run();
       }
@@ -88,7 +102,7 @@ async function ensureSchema(env) {
 
 async function loadDb(env) {
   await ensureSchema(env);
-  const row = await env.DB.prepare("SELECT data FROM app_state WHERE id = 1").first();
+  const row = await env.DB.prepare("SELECT data, version FROM app_state WHERE id = 1").first();
   if (!row) throw new Error("Database row is missing.");
   let raw;
   try {
@@ -96,13 +110,21 @@ async function loadDb(env) {
   } catch {
     throw new Error("Database data is not valid JSON.");
   }
-  return normalizeDb(raw);
+  const db = normalizeDb(raw);
+  Object.defineProperty(db, REV, { value: Number(row.version || 0), writable: true, enumerable: false });
+  return db;
 }
 
 async function saveDb(env, db) {
-  await env.DB.prepare("UPDATE app_state SET data = ?, updated_at = ? WHERE id = 1")
-    .bind(JSON.stringify(db), now())
+  const current = Number(db[REV] || 0);
+  const next = current + 1;
+  const result = await env.DB.prepare(
+    "UPDATE app_state SET data = ?, version = ?, updated_at = ? WHERE id = 1 AND version = ?",
+  )
+    .bind(JSON.stringify(db), next, now(), current)
     .run();
+  if (Number(result.meta?.changes ?? 0) !== 1) throw new ConflictError("Team HQ data changed by another save.");
+  db[REV] = next;
 }
 
 function cleanRow(input) {
@@ -218,20 +240,12 @@ function contentTypeForKey(key) {
   );
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-    const method = request.method.toUpperCase();
-    const { headers: corsHeaders, allowed: corsAllowed } = corsHeadersFor(request, env);
-    const respond = makeResponder(corsHeaders);
+async function handleRequest(request, env, respond, corsHeaders) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
 
-    if (method === "OPTIONS") {
-      return new Response(null, { status: corsAllowed ? 204 : 403, headers: corsHeaders });
-    }
-
-    try {
-      // ---------- Health ----------
+  // ---------- Health ----------
       if (path === "/api/health" && method === "GET") {
         return respond({ ok: true, time: now(), hosted: true });
       }
@@ -491,7 +505,30 @@ export default {
         return respond({ error: "Not found" }, 404);
       }
 
-      return respond({ error: "Not found" }, 404);
+  return respond({ error: "Not found" }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const method = request.method.toUpperCase();
+    const { headers: corsHeaders, allowed: corsAllowed } = corsHeadersFor(request, env);
+    const respond = makeResponder(corsHeaders);
+
+    if (method === "OPTIONS") {
+      return new Response(null, { status: corsAllowed ? 204 : 403, headers: corsHeaders });
+    }
+
+    try {
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          return await handleRequest(request.clone(), env, respond, corsHeaders);
+        } catch (error) {
+          if (!(error instanceof ConflictError)) throw error;
+          if (attempt >= 24) return respond({ error: "Team HQ is busy. Please try again." }, 503);
+          const delay = Math.min(250, 10 + Math.floor(Math.random() * 30) * (attempt + 1));
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+      }
     } catch (error) {
       if (error instanceof HttpError) return respond({ error: error.message }, error.status);
       console.error("HQ API error:", error?.stack || error);

@@ -88,7 +88,7 @@ If `server/seed.private.json` is in your project folder, the Docker build copies
 
 ## Host on GitHub Pages (free)
 
-**Already set up:** this repository is live at <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is on and uses **Source: GitHub Actions**. The live site is connected to the hosted Team HQ API at <https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site>. To update the public site, edit the project and push to `main`. The workflow deploys the new version. The steps below explain how to set up a fresh copy.
+**Already set up:** this repository is live at <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is on and uses **Source: GitHub Actions**. The live site is connected to the hosted Team HQ API at <https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site> through the `VITE_API_URL` repository variable. To update the public site, edit the project and push to `main`. The workflow deploys the new version. The steps below explain how to set up a fresh copy.
 
 GitHub Pages can host the public website for free. It only serves static files, so it cannot run the Node server itself. On the live GitHub Pages site:
 
@@ -203,7 +203,7 @@ The hosted API runs `server/worker.mjs` on Freebuff Sites (Cloudflare Workers). 
 
 The starter data was loaded into the hosted database with `npm run sync:hq`. The committed public seed is in `server/seed-public.mjs`; the private starter data stays only on your computer.
 
-**Connect a GitHub Pages copy to the hosted API:** the deploy workflow uses the `VITE_API_URL` repository variable when it is set, and otherwise uses the hosted API address above. To use a different server, open **Settings → Secrets and variables → Actions → Variables**, set `VITE_API_URL` to the server address (no `/api` at the end), then push or re-run **Deploy to GitHub Pages**. The server's `CORS_ORIGIN` must include the Pages origin.
+**Connect a GitHub Pages copy to the hosted API:** the deploy workflow passes the `VITE_API_URL` repository variable to the build when it is set. This repository's variable points to the hosted API address above. For a different server, or to connect a fresh copy, open **Settings → Secrets and variables → Actions → Variables**, set `VITE_API_URL` to the server address (no `/api` at the end), then push or re-run **Deploy to GitHub Pages**. Without that variable, the build is public-only and Team HQ shows a connection notice. The server's `CORS_ORIGIN` must include the Pages origin.
 
 **Sync local data to the hosted server:** this replaces the online HQ database with your local data. It needs `TEAM_CODE` and `EXEC_CODE` in `.env` and never prints them.
 
@@ -233,7 +233,7 @@ The server must keep `data/` on a persistent disk, or HQ edits will be lost when
 
 `npm run build` creates a `dist/` folder that you can upload to any static host (Netlify, Cloudflare Pages, S3, Nginx).
 
-- For public-only static builds, run `VITE_STATIC_HOST=true npm run build`. Add `VITE_BASE=/subpath/` if the site is served from a subpath. The GitHub Pages workflow sets both for you.
+- For static builds, run `VITE_STATIC_HOST=true npm run build`. Add `VITE_BASE=/subpath/` if the site is served from a subpath, and set `VITE_API_URL=https://your-hq-server` to connect Team HQ and alliance boards. Without `VITE_API_URL`, the build is public-only. The GitHub Pages workflow sets `VITE_STATIC_HOST` and `VITE_BASE` for you and reads `VITE_API_URL` from the repository variable.
 - `dist/404.html` is a copy of `dist/index.html` for static hosts that use a 404 page (GitHub Pages). `public/_redirects` covers Netlify and `vercel.json` covers Vercel deep links.
 
 Build-time variables used by the GitHub Pages workflow (you normally do not set these by hand):
@@ -242,7 +242,7 @@ Build-time variables used by the GitHub Pages workflow (you normally do not set 
 | --- | --- |
 | `VITE_BASE` | Subpath for assets and routes, for example `/peak-circuit-breakers/`. GitHub Pages provides it. |
 | `VITE_STATIC_HOST` | `true` tells the app it is on a static host. HQ and alliance boards then need `VITE_API_URL`. |
-| `VITE_API_URL` | Address of a separately hosted HQ server, for example `https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site`. |
+| `VITE_API_URL` | Address of a separately hosted HQ server, for example `https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site`. On GitHub Pages, set it as the `VITE_API_URL` repository variable; without it the build is public-only. |
 | `VITE_REPO_URL` | Link to the source repository, used by the HQ notice page. |
 
 ## Data and backups

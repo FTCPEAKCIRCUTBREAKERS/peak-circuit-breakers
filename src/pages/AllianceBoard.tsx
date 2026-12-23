@@ -77,16 +77,17 @@ export function AllianceBoardPage() {
               STRATEGY <span className="text-gradient">BOARD</span>
             </>
           }
-          subtitle="Alliance boards need the Team HQ server."
+          subtitle="Alliance boards need a hosted Team HQ API."
         />
         <section className="py-16">
           <div className="container max-w-2xl">
             <div className="rounded-2xl border border-border/50 bg-card-gradient p-8 text-center sm:p-10">
               <h2 className="font-display text-2xl font-bold">Board not available here</h2>
               <p className="mt-2 text-muted-foreground">
-                This site is hosted as static files. Alliance boards are made in Team HQ and need the Node server. Run the
-                site with <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">npm start</code>{" "}
-                to use alliance boards.
+                This site is hosted as static files. Alliance boards are made in Team HQ and need a hosted API. Set{" "}
+                <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">VITE_API_URL</code>{" "}
+                when building the site, or run the included Node server with{" "}
+                <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">npm start</code>.
               </p>
               <Link
                 to="/"
