@@ -24,10 +24,9 @@ jobs:
       - name: Apply files
         run: |
           set -euo pipefail
-          tar -xzf /tmp/update.tgz -C .
+          tar -xzf /tmp/update.tgz -C . --exclude='.github/*'
           git config user.name "FTCPEAKCIRCUTBREAKERS"
           git config user.email "randomguyforver@gmail.com"
-          git add .env.example .github/workflows/deploy-pages.yml .gitignore README.md package.json scripts/export-public.mjs scripts/sync-hq.mjs server/seed-public.mjs server/worker.mjs server/worker/manifest.json server/worker/wrangler.jsonc src/lib/api.ts
-          git rm --quiet .github/workflows/apply-hq-update.yml
+          git add .env.example .gitignore README.md package.json scripts/export-public.mjs scripts/sync-hq.mjs server/seed-public.mjs server/worker.mjs server/worker/manifest.json server/worker/wrangler.jsonc src/lib/api.ts
           git commit -m "Host Team HQ online and connect GitHub Pages site"
           git push origin HEAD:main
