@@ -8,6 +8,8 @@ The public website is hosted free on GitHub Pages. Team HQ runs on a hosted API 
 
 **Live Team HQ:** <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/hq>. Sign in with your Team Code (and Executive Code for executive access). The live GitHub Pages site is connected to the hosted Team HQ server at <https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site>. No computer is needed.
 
+**Host from a Windows laptop:** double-click `Start-Peak-Hotspot.cmd` to run the site and Team HQ from the laptop for friends on its hotspot. See [Host from a Windows laptop over hotspot](#host-from-a-windows-laptop-over-hotspot).
+
 ## What is included
 
 **Public pages**
@@ -85,6 +87,59 @@ Open <http://localhost:3000>. The `peak-data` volume keeps `data/db.json` and up
 To back up, copy the volume data or `data/db.json` and `data/uploads`.
 
 If `server/seed.private.json` is in your project folder, the Docker build copies it into the image and the first start uses the full HQ data. Keep that image private and do not push it to a public registry. For a public-only image, add `server/seed.private.json` to `.dockerignore` before you build.
+
+## Host from a Windows laptop over hotspot
+
+You can run the whole site and Team HQ from a Windows laptop. Friends connect to the laptop's Windows Mobile Hotspot and open the site in a browser. The local site works without internet access once it is running. Windows may still need an active network connection to start the hotspot; see the note below.
+
+### What you need
+
+- A Windows 10 or Windows 11 laptop with Wi-Fi.
+- Node.js 20.12 or newer on the laptop. Get the LTS installer from <https://nodejs.org/> and use the default options.
+- The project folder on the laptop. Download it from GitHub (**Code -> Download ZIP**) and extract it, or clone the repository.
+
+Keep the laptop plugged in and near your friends. The launcher stops automatic sleep while the site runs, but closing the lid usually still sleeps the laptop. Keep the lid open. Friends must stay within Wi-Fi range of the laptop.
+
+### Start hosting
+
+1. Open the project folder and double-click `Start-Peak-Hotspot.cmd`. In a terminal, `npm run hotspot` does the same thing.
+2. Click **Yes** when Windows asks for administrator permission. The launcher needs this to add a firewall rule for the hotspot and to turn on Mobile Hotspot.
+3. On the first run, the launcher installs packages. Each run rebuilds the site. The first run needs internet access and can take a minute.
+4. If `.env` has no sign-in codes, the launcher asks for the Team Code and Executive Code. Typing is hidden. The codes are saved only in `.env` on that laptop. To skip this, copy your `.env` file into the project folder first.
+5. The launcher turns on Windows Mobile Hotspot. If Windows cannot do it automatically, it opens **Settings > Network & internet > Mobile hotspot**. Turn on **Mobile hotspot** there. The launcher waits and then continues by itself.
+6. The launcher prints the hotspot name and password (when available) and the address to share. Keep the window open.
+
+Friends then:
+
+1. Join the laptop's Wi-Fi hotspot.
+2. Open the address shown in the launcher window in a browser. The default is <http://192.168.137.1:3000>. Team HQ is at <http://192.168.137.1:3000/hq>.
+
+On the laptop, open the same `http://192.168.137.1:3000` address if you want to copy alliance board share links. Links made while the browser is on `localhost` will not work on your friends' devices.
+
+### Stop hosting
+
+Press `Ctrl+C` in the launcher window, or close the window. The site stops. Windows Mobile Hotspot can stay on. Turn it off in **Quick Settings** or **Settings > Network & internet > Mobile hotspot** if you do not need it.
+
+### What happens on the laptop
+
+- The launcher builds the site and runs `node server/index.mjs` on port `3000`. The site, Team HQ, and uploads all use the same address, so no internet connection or CORS setup is needed.
+- The hosted live site and the online Team HQ database stay separate. Hosting on the laptop does not change them.
+- The launcher adds one Windows Firewall rule: inbound TCP port `3000` from the hotspot subnet (normally `192.168.137.0/24`) only. It replaces that rule on each run. It does not turn off the firewall.
+- Team HQ changes and uploads are saved on the laptop in `data/db.json` and `data/uploads/`. They do not sync to the online Team HQ database. To back them up, copy the `data` folder.
+- A fresh download from GitHub has public starter content only. To bring your team's full HQ data, copy `data/db.json`, `data/uploads/`, `.env`, and (if you have it) `server/seed.private.json` from your old laptop into the project folder before you start. Do not upload these files to GitHub.
+- The local site uses HTTP, not HTTPS. Use it only with people you trust on your hotspot. Keep using the live GitHub Pages site for public or remote access.
+
+### If a friend cannot open the site
+
+- If Windows shows a security warning when you open `Start-Peak-Hotspot.cmd`, choose **More info > Run anyway** (only if you downloaded it from this project's GitHub repository).
+- Check that their device is connected to the laptop hotspot. Turn off mobile data on their device if the page does not load.
+- Use the exact address from the launcher window, including `http://` and `:3000`.
+- On the laptop, open <http://127.0.0.1:3000/api/health>. You should see `{"ok":true,...}`.
+- Allow `node.exe` if Windows Firewall or another security program asks. If you use a third-party firewall, allow Node.js on the hotspot network or turn off its network blocking for this session.
+- In **Settings > Network & internet > Mobile hotspot**, turn off power saving (the option that turns the hotspot off when no devices are connected) and check that the hotspot is on.
+- If Windows will not turn on the hotspot without internet, connect the laptop to any Wi-Fi network or phone hotspot first, then run `Start-Peak-Hotspot.cmd` again. The launcher tries to start an offline hotspot when Windows has a network profile, but some Windows setups block this.
+- If the laptop lid is closed or the laptop sleeps, the hotspot and site stop. Keep the lid open and connect the power cable.
+- If the window says port `3000` is in use, close the other Peak Circuit Breakers window or the app using that port. For another port, open PowerShell as administrator in the project folder and run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start-hotspot.ps1 -Port 3001`.
 
 ## Host on GitHub Pages (free)
 
@@ -287,6 +342,6 @@ src/data/           Public content types and bundled static content
 src/lib/            API client, configuration, and helpers
 src/assets/         Bundled logos and page images
 public/media/       Local copies of team photos for the seed database
-scripts/            Post-build 404 fallback, public content export, and HQ data sync
+scripts/            Windows hotspot launcher, post-build 404 fallback, public content export, and HQ data sync
 data/               Created at runtime: database and uploads (not committed)
 ```
