@@ -39,7 +39,7 @@ export async function api<T = unknown>(path: string, options: RequestInit = {}):
   try {
     response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
-    throw new ApiError("Cannot reach the Team HQ server. Check your connection, or ask the site owner to start the server.", 0);
+    throw new ApiError("Cannot reach the Team HQ server. Check your connection and try again.", 0);
   }
   let payload: any = null;
   try {

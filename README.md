@@ -2,9 +2,11 @@
 
 A standalone copy of the Peak Circuit Breakers website (FTC Team #32174). It includes the public site, the private Team HQ tools, the team's content, and local copies of the team's images. It does not use Lovable, Supabase, or any other hosted backend from the original site.
 
-The public website can be hosted free on GitHub Pages. Team HQ needs the included Node server (see [Host on GitHub Pages](#host-on-github-pages-free)).
+The public website is hosted free on GitHub Pages. Team HQ runs on a hosted API with a database and file storage, so the live site works without a local server. You can also run the included Node server on your own computer.
 
 **Live site:** <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is already enabled for this repository. To update the live site, push changes to `main`.
+
+**Live Team HQ:** <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/hq>. Sign in with your Team Code (and Executive Code for executive access). The live GitHub Pages site is connected to the hosted Team HQ server at <https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site>. No computer is needed.
 
 ## What is included
 
@@ -13,10 +15,10 @@ The public website can be hosted free on GitHub Pages. Team HQ needs the include
 - Home, Team, Robot, Coding, Past Seasons
 - Schedule, Match Record, Build Log, Season Journal and journal posts
 - Awards, Gallery, Alumni
-- Alliance strategy board at `/alliance/CODE` (needs the Node server)
+- Alliance strategy board at `/alliance/CODE` (uses the Team HQ API)
 - Dark and light themes, mobile navigation, a 404 page, and a generated 404 fallback for static hosts
 
-**Team HQ** (sign in at `/hq`; needs the Node server)
+**Team HQ** (sign in at `/hq`; uses the hosted API on the live site, or the Node server locally)
 
 - Dashboard, Tasks, Meeting Journal (notes, tags, attendance), Schedule (events and checkpoints), Match Results, Build Log
 - Edit Team, Edit Robot (specs, subsystems, 3D model URL), Code Library
@@ -24,7 +26,7 @@ The public website can be hosted free on GitHub Pages. Team HQ needs the include
 - Alliance Board, Scouting, Telemetry CSV viewer, Judge Q&A
 - Parts Inventory, Budget with CSV export, Splat Capture photo bundle
 
-HQ changes are saved on the Node server in `data/db.json` and appear on the public pages right away.
+On the live site, HQ changes are saved in the hosted database and uploaded images are saved in hosted file storage. Locally, they are saved in `data/db.json` and `data/uploads/`. Changes appear on the public pages right away when those pages load live content from the API.
 
 ## Requirements
 
@@ -86,14 +88,13 @@ If `server/seed.private.json` is in your project folder, the Docker build copies
 
 ## Host on GitHub Pages (free)
 
-**Already set up:** this repository is live at <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is on and uses **Source: GitHub Actions**. To update the live site, edit the project and push to `main`. The workflow deploys the new version. The steps below explain how to set up a fresh copy.
+**Already set up:** this repository is live at <https://ftcpeakcircutbreakers.github.io/peak-circuit-breakers/>. GitHub Pages is on and uses **Source: GitHub Actions**. The live site is connected to the hosted Team HQ API at <https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site>. To update the public site, edit the project and push to `main`. The workflow deploys the new version. The steps below explain how to set up a fresh copy.
 
-GitHub Pages can host the public website for free. It only serves static files, so it cannot run the included Node server. On a GitHub Pages site:
+GitHub Pages can host the public website for free. It only serves static files, so it cannot run the Node server itself. On the live GitHub Pages site:
 
-- All public pages work, using the content bundled from `src/data/seedPublic.json`.
-- Team HQ sign-in and saving do not work. The HQ link shows a page that explains why.
-- Alliance strategy boards do not work.
-- You can connect a separately hosted HQ server later (see [Connect Team HQ](#connect-team-hq-optional)).
+- All public pages work. They load live content from the hosted Team HQ API and fall back to the bundled content in `src/data/seedPublic.json` if the API cannot be reached.
+- Team HQ sign-in, saving, and alliance strategy boards work through the hosted API.
+- A fresh copy with no `VITE_API_URL` is public-only: Team HQ and alliance boards show a notice that explains why. See [Hosted Team HQ API](#hosted-team-hq-api).
 
 A GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) builds the site and deploys it each time you push to `main` or `master`. It reads the correct subpath from GitHub Pages, so links and images work at `https://YOUR-NAME.github.io/REPO-NAME/`.
 
@@ -153,14 +154,14 @@ If the repository is named `YOUR-NAME.github.io`, the address is `https://YOUR-N
 ### Update the site
 
 - **Pages, text, styles, layout:** edit files in `src/` or `public/`, then commit and push. The workflow redeploys.
-- **Public content** (members, events, build log, journal, gallery, awards, and so on): edit `src/data/seedPublic.json` and push, or edit the content in local Team HQ and run:
+- **Public content** (members, events, build log, journal, gallery, awards, and so on): edit the content in Team HQ on the live site. Public pages load it from the hosted API right away. To update the bundled fallback that is used if the API is unreachable, run:
 
   ```bash
   npm run export:public
   ```
 
-  This reads `data/db.json`, writes `src/data/seedPublic.json` and a public-only `server/seed.json`, and copies referenced uploads from `data/uploads/` to `public/uploads/`. It also deletes files from `public/uploads/` that public content no longer uses, so hidden or deleted uploads do not stay online. Commit and push the changed files.
-- **Team HQ data** (tasks, meetings, attendance, budget, parts, scouting): stays on your Node server and is not part of the GitHub Pages site.
+  This reads `data/db.json` (or `server/seed.private.json` / `server/seed.json`), writes `src/data/seedPublic.json`, `server/seed.json`, and `server/seed-public.mjs`, and copies referenced uploads from `data/uploads/` to `public/uploads/`. It also deletes files from `public/uploads/` that public content no longer uses, so hidden or deleted uploads do not stay online. Commit and push the changed files.
+- **Team HQ data** (tasks, meetings, attendance, budget, parts, scouting): saved in the hosted database on the live site. No push is needed. Locally, it stays on the Node server and is not part of the GitHub Pages site.
 
 ### Custom domain (optional)
 
@@ -175,6 +176,7 @@ If the repository is named `YOUR-NAME.github.io`, the address is `https://YOUR-N
 - `.env` — your Team Code, Executive Code, and other secrets
 - `server/seed.private.json` — the full starter database with the team's private HQ data (tasks, meetings, attendance, budget, parts, full code)
 - `data/db.json` and `data/uploads/` — your live local HQ database and uploads
+- `.sites-hq.json`, `.wrangler/`, `.dev.vars` — local hosting metadata and development state
 - `.reference/`, `node_modules/`, `dist/`
 
 The committed `server/seed.json` holds public content only. The full starter data stays in `server/seed.private.json` on your computer. Keep a copy of it somewhere safe.
@@ -186,18 +188,38 @@ If you want the full starter data in a **private** GitHub repository, remove `se
 - **The workflow fails at "Setup Pages":** Pages is not on, or its source is not GitHub Actions. Open **Settings → Pages**, set **Source** to **GitHub Actions**, then open the failed run in **Actions** and click **Re-run all jobs**.
 - **The workflow did not run:** Check that the files are on the `main` or `master` branch, including `.github/workflows/deploy-pages.yml`.
 - **The site has no styles or images:** Open the **Actions** tab and make sure the latest run finished without errors. The workflow sets the subpath for you; do not set `VITE_BASE` yourself.
-- **A content change is not on the site:** Push the changed files (including `src/data/seedPublic.json`), then wait for the workflow to finish. You may need to refresh the page without cache.
+- **A content change is not on the site:** If the hosted API is connected, refresh the page. For changes to bundled content or page code, push the changed files (including `src/data/seedPublic.json`), then wait for the workflow to finish. You may need to refresh the page without cache.
 
-### Connect Team HQ (optional)
+### Hosted Team HQ API
 
-To use Team HQ from your GitHub Pages site, host the included Node server on a computer or a Node hosting service (Render, Railway, Fly.io, a VPS, or a school server), then connect the static site to it:
+**Already set up:** Team HQ is hosted online at <https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site>. The live GitHub Pages site is connected to it, so Team HQ sign-in, saving, uploads, and alliance boards work from any phone or computer. No local machine is needed.
 
-1. On the server, set `TEAM_CODE`, `EXEC_CODE`, and `CORS_ORIGIN`. Use your Pages origin, for example `CORS_ORIGIN=https://YOUR-NAME.github.io`. Keep `data/` (or `DATA_DIR`) on a persistent disk so HQ edits are not lost.
-2. In the GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and click **New repository variable**. Set the name to `VITE_API_URL` and the value to your server address, for example `https://peak-hq.onrender.com` (no `/api` at the end).
-3. Open the **Actions** tab, open **Deploy to GitHub Pages**, and click **Re-run all jobs**. A new push also works.
-4. Open `https://YOUR-NAME.github.io/peak-circuit-breakers/hq` and sign in.
+The hosted API runs `server/worker.mjs` on Freebuff Sites (Cloudflare Workers). It uses the same routes as the local Express server:
 
-Without `VITE_API_URL`, the HQ link shows a notice and the public site uses the bundled content. With it, public pages load live content from your server and fall back to the bundled content if the server cannot be reached.
+- **Database:** a D1 table stores the Team HQ data as JSON. It persists across deploys and restarts.
+- **Uploads:** an R2 bucket stores images added in Team HQ. They are served at `/uploads/...` on the API address.
+- **Sign-in codes:** `TEAM_CODE` and `EXEC_CODE` are stored as site secrets, not in this repository. They match the codes in your local `.env`.
+- **Browser access:** `CORS_ORIGIN` allows the GitHub Pages origin `https://ftcpeakcircutbreakers.github.io`. To add a new origin (for example a custom domain), update the `CORS_ORIGIN` secret with a comma-separated list.
+
+The starter data was loaded into the hosted database with `npm run sync:hq`. The committed public seed is in `server/seed-public.mjs`; the private starter data stays only on your computer.
+
+**Connect a GitHub Pages copy to the hosted API:** the deploy workflow uses the `VITE_API_URL` repository variable when it is set, and otherwise uses the hosted API address above. To use a different server, open **Settings → Secrets and variables → Actions → Variables**, set `VITE_API_URL` to the server address (no `/api` at the end), then push or re-run **Deploy to GitHub Pages**. The server's `CORS_ORIGIN` must include the Pages origin.
+
+**Sync local data to the hosted server:** this replaces the online HQ database with your local data. It needs `TEAM_CODE` and `EXEC_CODE` in `.env` and never prints them.
+
+```bash
+npm run sync:hq -- https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site
+```
+
+It uses `server/seed.private.json` or `data/db.json`. Pass a backup file as a third argument to use that file instead.
+
+**Test the Worker locally:** the local config uses test codes and local D1/R2 storage in `.wrangler/`.
+
+```bash
+npx wrangler dev --config server/worker/wrangler.jsonc --port 8788
+```
+
+Without a hosted API connection, the HQ link shows a notice and the public site uses the bundled content. With one, public pages load live content and fall back to the bundled content if the API cannot be reached.
 
 ## Other hosting notes
 
@@ -220,32 +242,34 @@ Build-time variables used by the GitHub Pages workflow (you normally do not set 
 | --- | --- |
 | `VITE_BASE` | Subpath for assets and routes, for example `/peak-circuit-breakers/`. GitHub Pages provides it. |
 | `VITE_STATIC_HOST` | `true` tells the app it is on a static host. HQ and alliance boards then need `VITE_API_URL`. |
-| `VITE_API_URL` | Address of a separately hosted HQ server, for example `https://peak-hq.onrender.com`. |
+| `VITE_API_URL` | Address of a separately hosted HQ server, for example `https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site`. |
 | `VITE_REPO_URL` | Link to the source repository, used by the HQ notice page. |
 
 ## Data and backups
 
-- On first start, `data/db.json` is created from `server/seed.private.json` if that file exists, or from `server/seed.json` (public content only) otherwise.
-- To reset all content to the starter data, stop the server, delete `data/db.json` (and `data/uploads` if you want to remove uploaded files), then start it again.
+- **Online Team HQ:** data is saved in the hosted D1 database and uploads are saved in the R2 bucket. Both persist across deploys and restarts. Use Team HQ on the live site to edit it.
+- **Restore or copy local data online:** `npm run sync:hq -- https://peak-circuit-breakers-team-hq-hbqq0o.freebuff.site` replaces the online database with `server/seed.private.json` or `data/db.json`.
+- **Local Node server:** on first start, `data/db.json` is created from `server/seed.private.json` if that file exists, or from `server/seed.json` (public content only) otherwise.
+- To reset local content to the starter data, stop the local server, delete `data/db.json` (and `data/uploads` if you want to remove uploaded files), then start it again.
 - Existing images are in `public/media/seed/` and are copied into `dist/media/seed/` at build time.
-- New HQ uploads are stored in `data/uploads/` and served at `/uploads/...`.
-- `npm run export:public` copies the public part of `data/db.json` into `src/data/seedPublic.json` and `server/seed.json`. It copies public uploads into `public/uploads/` and removes files there that public content no longer references. Keep other files out of `public/uploads/`.
+- Local HQ uploads are stored in `data/uploads/` and served at `/uploads/...`.
+- `npm run export:public` copies the public part of `data/db.json` into `src/data/seedPublic.json`, `server/seed.json`, and `server/seed-public.mjs`. It copies public uploads into `public/uploads/` and removes files there that public content no longer references. Keep other files out of `public/uploads/`.
 
 ## Customize
 
-- **Team and public content:** use Team HQ. Changes save to the server database. For the GitHub Pages site, run `npm run export:public` and push.
-- **Static site content without the server:** edit `src/data/seedPublic.json` directly.
+- **Team and public content:** use Team HQ. On the live site, changes save to the hosted database and appear on public pages that load live content. To update the bundled fallback, run `npm run export:public` and push.
+- **Static site content without the server:** edit `src/data/seedPublic.json` (and `server/seed-public.mjs` for the hosted API starter seed) directly.
 - **Colors and fonts:** edit CSS variables in `src/index.css` and the font imports in `src/main.tsx`.
 - **Page copy and layout:** edit files in `src/pages/` and `src/components/`. HQ pages are in `src/hq/pages/`.
 - **Server routes and permissions:** edit `server/index.mjs`. Public content shaping is in `server/public-content.mjs`.
 
 ## Security notes
 
-- `.env` is ignored by git. Never commit real sign-in codes.
+- `.env` is ignored by git. Never commit real sign-in codes. On the hosted API, codes live in site secrets (`TEAM_CODE`, `EXEC_CODE`).
 - Change the codes before putting the site online.
 - Use HTTPS in production so codes and session tokens are encrypted in transit.
 - Team HQ is intended for team members. It does not include per-member accounts or fine-grained roles; everyone with the team code can edit team content, and the executive code unlocks the executive sign-in flag.
-- Sessions are stored in `data/db.json` and expire after `SESSION_DAYS`.
+- Sessions are stored in the database (hosted D1 online, `data/db.json` locally) and expire after `SESSION_DAYS`.
 - Set `CORS_ORIGIN` only to the sites you control. It lets those pages call the HQ API from a browser.
 - A public GitHub repository shows every committed file to everyone. Check `git status` before you push. The private starter data, `.env`, and `data/` are ignored by git.
 
@@ -254,6 +278,8 @@ Build-time variables used by the GitHub Pages workflow (you normally do not set 
 ```text
 .github/workflows/  GitHub Pages deploy workflow
 server/             Express API, auth, uploads, static serving, seed data
+server/worker.mjs   Hosted Team HQ API for Freebuff Sites (Cloudflare Workers)
+server/worker/      Hosted API manifest and local Wrangler config
 src/pages/          Public site pages
 src/hq/             Team HQ layout, data providers, shared UI, and HQ pages
 src/components/     Public navigation, footer, hero scene, shared pieces
@@ -261,6 +287,6 @@ src/data/           Public content types and bundled static content
 src/lib/            API client, configuration, and helpers
 src/assets/         Bundled logos and page images
 public/media/       Local copies of team photos for the seed database
-scripts/            Post-build 404 fallback and public content export
+scripts/            Post-build 404 fallback, public content export, and HQ data sync
 data/               Created at runtime: database and uploads (not committed)
 ```

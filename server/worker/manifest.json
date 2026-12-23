@@ -1,0 +1,9 @@
+{
+  "entrypoint": "worker.mjs",
+  "compatibilityDate": "2026-12-23",
+  "modules": [
+    { "name": "worker.mjs", "type": "esm", "path": "../worker.mjs" },
+    { "name": "public-content.mjs", "type": "esm", "path": "../public-content.mjs" },
+    { "name": "seed-public.mjs", "type": "esm", "path": "../seed-public.mjs" }
+  ]
+}

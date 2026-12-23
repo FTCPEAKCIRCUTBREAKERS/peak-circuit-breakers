@@ -1,0 +1,25 @@
+{
+  // Local development config only. The deployed site uses server/worker/manifest.json.
+  "name": "peak-circuit-breakers-hq-local",
+  "main": "../worker.mjs",
+  "compatibility_date": "2026-12-23",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "peak-hq-local",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "peak-hq-local"
+    }
+  ],
+  "vars": {
+    "TEAM_CODE": "local-test-team-code",
+    "EXEC_CODE": "local-test-exec-code",
+    "SESSION_DAYS": "7",
+    "CORS_ORIGIN": "http://localhost:3000"
+  }
+}
